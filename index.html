@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<script>
+  // Remove analytics UTM parameters as early as possible during page load.
+  (function () {
+    try {
+      var url = new URL(window.location.href);
+      var changed = false;
+
+      Array.from(url.searchParams.keys()).forEach(function (key) {
+        if (/^utm_/i.test(key)) {
+          url.searchParams.delete(key);
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        window.history.replaceState(
+          window.history.state,
+          document.title,
+          url.pathname + (url.search ? url.search : "") + url.hash
+        );
+      }
+    } catch (error) {
+      // Leave the page usable if URL cleanup is unavailable.
+    }
+  })();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17232b">
+<title>Интеллектуальный архив открыток — дело №001</title>
+<meta name="description" content="Как превратить каталог исторических открыток в архив с поиском по содержанию. Интерактивное расследование для библиотек, музеев и архивов.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17232b;--paper:#f2eee5;--paper2:#e8e1d4;--muted:#68716f;--rust:#b9573d;--olive:#68745b;--line:rgba(23,35,43,.18);--serif:"Playfair Display",Georgia,serif;--sans:"Manrope",Arial,sans-serif;--mono:"DM Mono",monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--rust);z-index:30}
+.topbar{position:fixed;z-index:20;top:0;left:0;right:0;padding:16px 5vw;display:flex;justify-content:space-between;align-items:center;color:var(--paper);mix-blend-mode:difference;font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.topbar a{text-decoration:none}
+.dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:12px;mix-blend-mode:difference}
+.dots a{width:9px;height:9px;border-radius:50%;border:1px solid #f2eee5;display:block;position:relative}
+.dots a.on{background:#f2eee5}
+.dots a span{position:absolute;right:18px;top:-5px;white-space:nowrap;font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#f2eee5;opacity:0;transition:.2s;pointer-events:none}
+.dots a:hover span{opacity:1}
+section{min-height:100svh;padding:110px 9vw 80px;position:relative;overflow:hidden}
+.eyebrow{font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--rust);margin:0 0 22px}
+h1,h2,h3,p{margin-top:0}
+h1,h2,.serif{font-family:var(--serif);font-weight:500;letter-spacing:-.03em}
+h1{font-size:clamp(52px,8.4vw,120px);line-height:.95;max-width:1000px;margin-bottom:28px}
+h2{font-size:clamp(34px,5vw,66px);line-height:1.05;max-width:900px;margin-bottom:22px}
+h3{font-size:19px;line-height:1.25}
+p{line-height:1.7;color:#46514f;font-size:15px}
+.lead{font-size:clamp(17px,1.9vw,21px);line-height:1.6;max-width:720px}
+.small{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dark{background:var(--ink);color:var(--paper)}
+.dark p{color:#c2cac4}
+.dark .eyebrow{color:#d58a70}
+.btn{display:inline-block;padding:14px 20px;background:var(--rust);color:#fff;border:0;text-decoration:none;font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;transition:.2s}
+.btn:hover{background:#9c4530}
+.btn.ghost{background:transparent;border:1px solid currentColor;color:inherit}
+.btn.light{background:var(--paper);color:var(--ink)}
+.chip{display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:99px;font:11px var(--mono);letter-spacing:.04em;margin:4px 6px 0 0;background:transparent;color:inherit;transition:.2s}
+.chip:hover,.chip.on{background:var(--rust);color:#fff;border-color:var(--rust)}
+.dark .chip{border-color:#ffffff40}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:none}
+/* cover */
+.cover{display:flex;flex-direction:column;justify-content:center;padding-top:130px}
+.cover:after{content:"";position:absolute;width:min(52vw,680px);aspect-ratio:1;right:-8vw;bottom:-16vw;border:1px solid rgba(242,238,229,.25);border-radius:50%;box-shadow:0 0 0 35px rgba(242,238,229,.035),0 0 0 90px rgba(242,238,229,.025),0 0 0 160px rgba(242,238,229,.02);pointer-events:none}
+.cover h1,.cover .roles{position:relative;z-index:1}
+.roles{margin-top:34px}
+.roles .small{color:#aab3ad;display:block;margin-bottom:10px}
+.roles .chip{font-size:12px;padding:10px 15px}
+.voice{font:italic 500 clamp(18px,2vw,24px)/1.45 var(--serif);border-left:3px solid var(--rust);padding:4px 0 4px 20px;max-width:640px;margin:26px 0}
+.voice b{display:block;font:11px var(--mono);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--rust);margin-bottom:6px}
+.dark .voice b{color:#d58a70}
+.dark .voice{color:#e9e4d8}
+/* postcard */
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:6vw;align-items:center}
+.pc{background:#e4d7c3;padding:14px;box-shadow:0 22px 50px #17232b30;max-width:470px;position:relative}
+.pc .art{position:relative;line-height:0}
+.pc svg{width:100%;height:auto;display:block}
+.pc .cap{display:flex;justify-content:space-between;padding:12px 3px 2px;color:#635c50;font:10px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.hot{position:absolute;border:1.5px dashed var(--rust);background:rgba(185,87,61,.0);cursor:pointer;transition:.2s}
+.hot:hover,.hot.found{background:rgba(185,87,61,.22);border-style:solid}
+.hot.found:after{content:"✓";position:absolute;top:-10px;right:-8px;background:var(--rust);color:#fff;font:11px var(--mono);width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.record{font:12px/1.7 var(--mono);background:#fff9;border:1px solid var(--line);padding:14px 16px;margin-top:16px;max-width:470px}
+.record .miss{color:var(--rust)}
+.record .ok{color:var(--olive);font-weight:500}
+.found-list{margin:14px 0 0;padding:0;list-style:none;font:12px var(--mono);max-width:470px}
+.found-list li{padding:6px 0;border-bottom:1px solid var(--line);color:var(--olive)}
+.search-box{display:flex;gap:8px;margin:18px 0 8px;max-width:640px;flex-wrap:wrap}
+.search-box input{flex:1;min-width:220px;padding:14px 16px;font:14px var(--mono);border:1px solid var(--ink);background:#fffdf8;color:var(--ink)}
+.dark .search-box input{background:#0f1a20;color:var(--paper);border-color:#ffffff55}
+.hint{font:12px var(--mono);color:var(--muted)}
+/* results */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:20px}
+.card{background:#e4d7c3;padding:8px;position:relative;cursor:pointer;transition:.2s;border:0;text-align:left;color:var(--ink);animation:in .4s ease}
+.card:hover{transform:translateY(-3px) rotate(-.6deg)}
+.card svg{width:100%;height:auto;display:block}
+.card .t{font:10px var(--mono);text-transform:uppercase;letter-spacing:.06em;margin-top:7px;color:#463f33}
+.card .why{font:10px/1.4 var(--mono);color:var(--olive);margin-top:4px}
+.card .sc{position:absolute;top:12px;left:12px;background:var(--ink);color:var(--paper);font:10px var(--mono);padding:3px 6px}
+@keyframes in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.empty{border:1px dashed var(--rust);color:var(--rust);padding:22px;font:13px var(--mono);margin-top:18px}
+/* traps */
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:20px}
+.file{background:#fffdf8;border:1px solid var(--line);padding:8px;font:10px var(--mono);transition:.5s}
+.file svg{width:100%;height:auto;display:block}
+.file.back svg{filter:none}
+.counter{font:26px var(--serif);margin:18px 0 6px}
+.counter b{color:var(--rust);font-weight:500}
+.flip{perspective:900px;max-width:470px}
+.flip-in{position:relative;transition:transform .8s;transform-style:preserve-3d}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.flip .face{backface-visibility:hidden}
+.flip .backf{position:absolute;inset:0;transform:rotateY(180deg);background:#e9dfcc;padding:18px;font:15px/1.7 "Playfair Display",serif;font-style:italic;color:#4a4235}
+.flip .backf .ln{border-bottom:1px solid #b9ad95;height:24px}
+/* compare */
+.compare{background:#d9dfd5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.pane{padding:22px;background:#f2eee5;min-height:200px}
+.pane.after{background:var(--olive);color:#fff}
+.pane.after p{color:#e4e9df}
+.pane .label{font:10px var(--mono);text-transform:uppercase;letter-spacing:.12em;opacity:.75;margin-bottom:10px}
+.pane .grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.pane .card{padding:5px}
+.pane .why{color:#fff}
+.pane.after .card{color:var(--ink)}
+.pane.after .card .why{color:var(--olive)}
+/* pipeline */
+.stepper{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border-top:1px solid var(--line);margin-top:36px}
+.stp{background:transparent;border:0;border-bottom:3px solid transparent;padding:16px 10px 14px 0;text-align:left;color:var(--muted);border-top:0}
+.stp .num{font:11px var(--mono);color:var(--rust)}
+.stp h3{margin:8px 0 0;font-size:15px}
+.stp.on{border-bottom-color:var(--rust);color:var(--ink)}
+.stp.done .num:after{content:" ✓"}
+.pipe{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:26px;align-items:start}
+pre{margin:0;font:12px/1.7 var(--mono);background:#17232b;color:#dfe5de;padding:20px;overflow:auto;white-space:pre-wrap}
+pre .new{color:#f0b29d}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13px;line-height:1.5}
+.note{margin-top:24px;padding:18px 22px;background:var(--paper2);max-width:820px;font-size:13px;line-height:1.7}
+/* faq */
+details{border-top:1px solid #ffffff30;padding:16px 0}
+details:last-of-type{border-bottom:1px solid #ffffff30}
+summary{cursor:pointer;font:500 24px var(--serif);list-style:none;display:flex;justify-content:space-between;gap:20px}
+summary:after{content:"+";color:#d58a70}
+details[open] summary:after{content:"–"}
+details p{margin:12px 0 0;max-width:760px}
+/* demo */
+.demo{background:var(--paper2)}
+.demo-box{background:#fffdf8;border:1px solid var(--ink);padding:26px;margin-top:24px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{padding:10px 14px;border:1px solid var(--ink);background:transparent;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.tab.on{background:var(--ink);color:var(--paper)}
+.meta{font:11px/1.6 var(--mono);color:var(--muted);margin-top:14px}
+/* finale */
+.finale{background:var(--paper);color:var(--ink)}
+.finale p{color:#46514f}
+.finale .eyebrow{color:var(--rust)}
+.recap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:26px;margin:36px 0}
+.recap div{border-top:1px solid var(--line);padding-top:14px}
+.recap b{font:22px var(--serif);font-weight:500;display:block;margin-bottom:6px}
+.recap p{font-size:13px;margin:0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:820px;margin-top:20px}
+form label{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;display:flex;flex-direction:column;gap:6px}
+form .full{grid-column:1/-1}
+form input,form select,form textarea{padding:12px;font:14px var(--sans);border:1px solid #ffffff80;background:#ffffff14;color:#fff}
+form select option{color:#17232b}
+form input::placeholder,form textarea::placeholder{color:#ffffff90}
+.contact{background:var(--ink);color:var(--paper);display:flex;flex-direction:column;justify-content:space-between;min-height:70svh}
+.contact-links{display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin-top:34px}
+.contact-links a{text-decoration:none;font-size:clamp(17px,2.4vw,25px);border-bottom:1px solid #ffffff60;padding-bottom:6px;overflow-wrap:anywhere}
+.footer{display:flex;justify-content:space-between;gap:20px;color:#9da9a2;font:10px var(--mono);text-transform:uppercase;letter-spacing:.1em;margin-top:70px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--paper);padding:12px 18px;font:12px var(--mono);opacity:0;transition:.3s;z-index:40;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:800px){section{padding:100px 7vw 60px}.split,.two,.pipe,form{grid-template-columns:1fr}.stepper{grid-template-columns:1fr 1fr}.dots{display:none}.footer{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.card{animation:none}.flip-in{transition:none}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<nav class="topbar"><a href="#top">Интеллектуальный архив</a><span id="chap">Дело № 001</span></nav>
+<nav class="dots" id="dots"></nav>
+
+<!-- 0. ОБЛОЖКА -->
+<section class="cover dark" id="top" data-title="Дело">
+  <p class="eyebrow reveal">Дело № 001 · исследовательский проект · цифровые коллекции</p>
+  <h1 class="reveal">Открытку<br>невозможно найти</h1>
+  <p class="lead reveal" style="color:#c6cbc5">Она есть в каталоге. Её оцифровали. Но в записи — два слова: «Вид улицы». Вместе с этой открыткой вы пройдёте путь от разрозненного наследия к архиву, который понимает, что изображено.</p>
+  <p class="reveal" style="margin-top:22px;max-width:640px;font-size:14px;line-height:1.6;color:#aab3ad">Это упрощённое демо для иллюстрации подхода — не полноценная система, а разбор идеи на небольшом наборе открыток.</p>
+  <p class="small" style="margin-top:40px;position:relative;z-index:1;color:#9da9a2">Прокрутите вниз</p>
+</section>
+
+
+<!-- ДЛЯ КОГО -->
+<section id="forwhom" data-title="Для кого">
+  <p class="eyebrow reveal">Для кого этот сервис</p>
+  <h2 class="reveal">Кому нужен интеллектуальный архив</h2>
+  <p class="lead reveal">Сервис нужен организациям, у которых уже есть оцифрованные коллекции, но поиск по содержанию изображений почти не работает.</p>
+  <div class="reveal" style="margin-top:28px;max-width:720px">
+    <p class="small" style="margin-bottom:14px">Основная аудитория</p>
+    <ul style="margin:0;padding:0;list-style:none;font-size:15px;line-height:1.7;color:#46514f">
+      <li style="padding:12px 0;border-bottom:1px solid var(--line)"><strong>Сотрудники библиотек</strong>, отвечающие за ведение и пополнение электронных каталогов</li>
+      <li style="padding:12px 0;border-bottom:1px solid var(--line)"><strong>Кураторы цифровых коллекций</strong></li>
+      <li style="padding:12px 0;border-bottom:1px solid var(--line)"><strong>Сотрудники архивов и музеев</strong>, работающие с оцифрованными историческими материалами</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 1. РАЗРОЗНЕННОЕ НАСЛЕДИЕ -->
+<section id="s1" data-title="Разрозненное наследие">
+  <div class="split">
+    <div class="reveal">
+      <p class="eyebrow">Глава 1 / Разрозненное наследие</p>
+      <h2>Изображение есть. Найти его — целая задача</h2>
+      <div class="voice"><b>Открытка № 220 говорит</b>Я лежу в каталоге под подписью «Гатчина. Здание общественного собрания». Про мальчика с чемоданом, фонари и пустую улицу никто не написал отдельно. Найдите меня по содержанию.</div>
+      <p class="lead">Попробуйте обычный поиск по каталогу. Выберите запрос — так его задал бы исследователь.</p>
+      <div id="classicChips">
+        <button class="chip" data-q="мальчик с чемоданом">мальчик с чемоданом</button>
+        <button class="chip" data-q="фонари на улице">фонари на улице</button>
+        <button class="chip" data-q="гатчина">гатчина</button>
+      </div>
+      <div id="classicOut" class="hint" style="margin-top:16px">Выберите запрос ↑</div>
+      <p style="margin-top:26px">Оцифровка открывает доступ к картинкам, но не к их содержанию. Чем больше фонд, тем шире разрыв между числом изображений и возможностями поиска.</p>
+    </div>
+    <div class="reveal">
+      <div class="pc" id="heroCard">
+        <div class="art" id="heroArt" style="position:relative;line-height:0">
+          <img src="postcards/220_1773544975.jpg" alt="Гатчина" style="width:100%;height:auto;display:block">
+          <button class="hot" data-k="мальчик с чемоданом" style="left:8%;top:58%;width:22%;height:32%" aria-label="Мальчик"></button>
+          <button class="hot" data-k="фонари" style="left:48%;top:20%;width:12%;height:35%" aria-label="Фонарь"></button>
+          <button class="hot" data-k="здание собрания" style="left:55%;top:25%;width:40%;height:40%" aria-label="Здание"></button>
+        </div>
+        <div class="cap"><span>Карточка № 220</span><span>фототипия</span></div>
+      </div>
+      <div class="record">title: <span class="ok">"Гатчина. Здание общественного собрания"</span><br>year: <span class="ok">1902–1917</span><br>description: <span class="miss">кратко · без деталей снимка</span><br>keywords: <span class="miss">—</span></div>
+      <p class="small" style="margin-top:14px">Нажмите на открытку: найдите три детали, которых нет в краткой записи. <span id="foundCount">0 / 3</span></p>
+      <ul class="found-list" id="foundList"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 2. ПРОБЛЕМА ГЛУБЖЕ -->
+<section class="dark" id="s2" data-title="Создание архива">
+  <p class="eyebrow">Глава 2 / Создание архива</p>
+  <h2 class="reveal">Сначала — чистая коллекция</h2>
+  <p class="lead reveal">Ещё на этапе выгрузки мы отсеиваем дубли через перцептивный хэш. Похожие или одинаковые изображения не попадают в архив повторно.</p>
+  <div class="split" style="margin-top:34px;align-items:start">
+    <div class="reveal">
+      <p class="small" style="margin-bottom:12px">Что делает перцептивный хэш</p>
+      <div class="record" style="max-width:none;background:#0f1a20;border-color:#ffffff30;color:#c2cac4;line-height:1.8">
+        1. Для каждого изображения считается компактный хэш по внешнему виду<br>
+        2. Близкие хэши означают визуально похожие снимки<br>
+        3. Дубли и почти-дубли отбрасываются<br>
+        4. В архив уходит одна открытка — без повторов
+      </div>
+      <p style="margin-top:18px;font-size:14px;line-height:1.6;max-width:480px;color:#c2cac4"><strong style="color:#e9e4d8">Что такое перцептивный хэш.</strong> Это короткий «отпечаток» изображения — набор символов, который вычисляется по тому, как картинка выглядит: по общим формам, яркости и контрастам. У одинаковых или почти одинаковых снимков отпечатки совпадают или очень близки — даже если файлы разного размера, сжатия или чуть обрезаны. Поэтому система сравнивает не файлы, а отпечатки, и находит дубли.</p>
+      <p style="margin-top:12px;font-size:14px;line-height:1.6;max-width:480px;color:#c2cac4">Это делается до описания и поиска. Модель не должна учиться на одном и том же снимке несколько раз.</p>
+    </div>
+    <div class="reveal">
+      <div class="pc" style="max-width:none">
+        <div class="art" id="s2Art"></div>
+        <div class="cap"><span>№ 220</span><span>одна запись после отсева</span></div>
+      </div>
+      <p style="margin-top:18px;font-size:14px;line-height:1.6;max-width:420px;color:#c2cac4">Дальше с чистой коллекцией работает конвейер: описание, классификация, векторы и поиск по содержанию.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. ИНТЕЛЛЕКТУАЛЬНАЯ ОБРАБОТКА -->
+<section id="s3" data-title="Интеллектуальная обработка">
+  <p class="eyebrow">Глава 3 / Интеллектуальная обработка</p>
+  <h2 class="reveal">Сначала система учится читать коллекцию. Потом — искать в ней</h2>
+  <p class="lead reveal">Каждый этап готовит данные для следующего. Проходите по шагам — и смотрите, как скупая запись обрастает смыслом. Мы объединяем материалы Госкаталога и Электронекрасовки.</p>
+  <div class="voice reveal"><b>Читатель (ИИ) говорит</b><span id="aiVoice">Я получу только ссылку на изображение. Копировать файлы мне не нужно.</span></div>
+  <div class="stepper" id="stepper"></div>
+  <div class="pipe">
+    <div><pre id="rec"></pre>
+      <label class="chk"><input type="checkbox" id="skipDedup"> <span>Что если пропустить дедупликацию? Посмотрите на выдачу по запросу «мальчик с чемоданом» на шаге 6.</span></label></div>
+    <div id="stepVisual"></div>
+  </div>
+  <div class="note reveal"><strong>Что хранится в базе:</strong> ссылки на изображения, исходные и расширенные описания, метаданные, OCR-текст, хеши и векторы. Сами файлы можно не копировать — это снижает объём хранения и правовые риски копирования. Условия доступа и использования материалов источников при этом по-прежнему нужно соблюдать.</div>
+</section>
+
+<!-- 4. СРАВНЕНИЕ -->
+<section class="compare" id="s4" data-title="Поиск и исследование">
+  <p class="eyebrow">Глава 4 / Поиск и исследование</p>
+  <h2 class="reveal">Один запрос. Два архива</h2>
+  <p class="lead reveal">Введите запрос так, как описали бы открытку коллеге. Слева — обычный каталог, справа — интеллектуальный архив. Механизм поиска здесь показан по принципу: слева — по словам записи, справа — по смыслу описания.</p>
+  <div class="search-box reveal"><input id="cmpQ" value="мальчик с чемоданом" aria-label="Запрос"><button class="btn" id="cmpGo">Искать</button></div>
+  <div class="reveal"><span class="small">Попробуйте:</span>
+    <button class="chip cq" data-q="чёрно-белая открытка гатчина">ч/б, Гатчина</button>
+    <button class="chip cq" data-q="река пароход рига">река, пароход, Рига</button>
+    <button class="chip cq" data-q="церковь старая рига">церковь, Старая Рига</button>
+    <button class="chip cq" data-q="амбары кирпичные ворота">амбары, ворота</button>
+  </div>
+  <div class="two reveal">
+    <div class="pane"><div class="label">Обычный каталог · поиск по словам записи</div><div id="cmpL"></div></div>
+    <div class="pane after"><div class="label">Интеллектуальный архив · поиск по смыслу</div><div id="cmpR"></div></div>
+  </div>
+  <p class="small" style="margin-top:16px">Изменился не только способ поиска. Изменилось то, что в коллекции вообще можно найти.</p>
+</section>
+
+<!-- 5. ДОВЕРИЕ -->
+<section class="dark" id="s5" data-title="Вопросы скептика">
+  <p class="eyebrow">Интерлюдия / Вопросы скептика</p>
+  <h2 class="reveal">Вы вправе не верить обещаниям</h2>
+  <p class="lead reveal">Мы знаем вопросы, которые задаёт специалист по цифровым коллекциям. Отвечаем прямо.</p>
+  <div style="margin-top:30px" class="reveal">
+    <details><summary>Насколько достоверно ИИ описывает изображения?</summary><p>Расширенное описание — это гипотеза модели, а не каталогизация. Поэтому в интерфейсе исходная запись и расширенное описание хранятся раздельно, а в выдаче можно увидеть, по каким словам найдена открытка. Решение об изменении каталога остаётся за специалистом.</p></details>
+    <details><summary>Нужно ли загружать изображения на сторонний сервер?</summary><p>Для работы системе нужны ссылки на изображения. В базе хранятся описания, OCR-текст, хеши и векторы, а не копии файлов. Условия использования материалов источников остаются в силе.</p></details>
+    <details><summary>Можно ли автоматизировать обработку большой коллекции?</summary><p>Да, этапы конвейера выполняются без ручной разметки: сбор, дедупликация, распознавание, описание, классификация и эмбеддинги. Результат зависит от качества ранних этапов, поэтому подготовку данных мы считаем частью решения.</p></details>
+    <details><summary>Насколько сложно внедрить подход в нашу инфраструктуру?</summary><p>Конвейер строится на ссылках и метаданных, которые у вас уже есть. Лучший способ оценить сложность — пробный прогон на небольшой выборке вашей коллекции. Для этого и нужна форма внизу страницы.</p></details>
+    <details><summary>Что с качеством на реальных данных?</summary><p>Реализация работает на реальных открытках из Госкаталога и Электронекрасовки. Решение об изменении каталога остаётся за специалистом.</p></details>
+  </div>
+</section>
+
+<!-- 6. ДЕМО -->
+<section class="demo" id="s6" data-title="Открытие">
+  <p class="eyebrow">Глава 5 / Открытие культурной памяти</p>
+  <h2 class="reveal">Теперь ищете вы</h2>
+  <p class="lead reveal">Опишите открытку словами или выберите образец и найдите похожие. Все ваши запросы попадут в финальную «карточку дела».</p>
+  <div class="demo-box reveal">
+    <div class="tabs"><button class="tab on" data-t="text">По описанию</button><button class="tab" data-t="img">По похожей открытке</button></div>
+    <div id="tabText">
+      <div class="search-box" style="margin-top:0"><input id="dQ" placeholder="Например: церковь в Старой Риге или мальчик с чемоданом"><button class="btn" id="dGo">Найти</button></div>
+      <div class="hint">Подсказка: <button class="chip dq" data-q="панорама риги с пароходом">панорама Риги с пароходом</button><button class="chip dq" data-q="амбары кирпичные">амбары кирпичные</button><button class="chip dq" data-q="гатчина собор">Гатчина собор</button></div>
+    </div>
+    <div id="tabImg" style="display:none"><p class="hint" style="margin:0">Выберите открытку-образец. Система сравнит векторы изображений и покажет ближайшие.</p><div class="grid" id="sample"></div></div>
+    <div id="dOut"></div>
+    <p class="meta" id="dMeta">Небольшой набор открыток для проверки запросов по описанию и по похожести.</p>
+  </div>
+</section>
+
+<!-- 7. ФИНАЛ -->
+<section class="finale" id="s7" data-title="Итог">
+  <p class="eyebrow">Развязка / Карточка дела</p>
+  <h2 class="reveal">Открытка найдена. Что дальше с вашей коллекцией?</h2>
+  <p class="lead reveal" id="finLead">Вы прошли путь от разрозненного наследия к архиву, где изображения ищут по содержанию.</p>
+  <div class="recap reveal">
+    <div><b>Раньше</b><p>Краткое название — и почти ни одной детали для поиска по содержанию.</p></div>
+    <div><b>Теперь</b><p>Расширенное описание, OCR, классы и векторы — без ручного труда.</p></div>
+    <div><b>Ваши находки</b><p id="log">Вы ещё не искали. Загляните в демо выше.</p></div>
+  </div>
+  <p class="lead reveal">Хотите проверить подход на вашем каталоге? Напишите нам — обсудим пробный прогон и особенности коллекции.</p>
+  <p class="reveal" style="margin-top:20px"><a class="btn" href="#contacts">К контактам ↓</a></p>
+</section>
+
+<section class="contact" id="contacts" data-title="Контакты">
+  <div>
+    <p class="eyebrow">Контакты</p>
+    <h2 class="reveal">Давайте сделаем коллекции доступнее</h2>
+    <p class="lead reveal">Библиотека, архив или музей — напишите нам, если хотите протестировать подход или обсудить сотрудничество.</p>
+    <div class="reveal" style="margin-top:28px;max-width:640px">
+      <p class="small" style="margin-bottom:10px;color:#9da9a2">Авторы проекта</p>
+      <p style="margin:0;font-size:16px;line-height:1.8;color:#e9e4d8">Лесниченко Михаил<br>Тарасов Александр<br>Широков Иван</p>
+    </div>
+    <div class="contact-links reveal">
+      <a href="mailto:mmlesnichenko@edu.hse.ru">mmlesnichenko@edu.hse.ru</a>
+      <a href="https://github.com/LesnichenkoMikhail/RSL_HSE_main" target="_blank" rel="noopener noreferrer">GitHub проекта ↗</a>
+    </div>
+  </div>
+  <div class="footer"><span>Интеллектуальный архив открыток</span><span>Лесниченко М. · Тарасов А. · Широков И.</span></div>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+const MAIL = "mmlesnichenko@edu.hse.ru";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const state = {log:[], found:new Set()};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+
+/* ---------- иллюстрации (SVG, условные) ---------- */
+function scene(o){
+  o=Object.assign({season:'summer',night:false,look:'color'},o);
+  const sky=o.night?'#2b3447':o.season==='winter'?'#d6dbde':o.season==='autumn'?'#e1c79c':'#b9d2e4';
+  const gr=o.season==='winter'?'#eef0f0':o.night?'#3d3a36':o.season==='autumn'?'#a98c5e':'#a99f84';
+  const bc=['#7b7466','#6b7a72','#8a7a66','#5f6b65'];
+  let s=`<svg viewBox="0 0 400 280" xmlns="http://www.w3.org/2000/svg" style="filter:${o.look==='bw'?'grayscale(1) contrast(1.1)':o.look==='sepia'?'sepia(.85) contrast(.95)':'saturate(.8)'}"><rect width="400" height="280" fill="${sky}"/>`;
+  if(o.river) s+=`<rect y="150" width="400" height="130" fill="#6f8fa3"/>`;
+  else s+=`<rect y="200" width="400" height="80" fill="${gr}"/>`;
+  if(!o.river&&!o.market){
+    [[10,70,100],[85,60,130],[150,90,90],[240,70,120],[305,95,100]].forEach((b,i)=>{
+      s+=`<rect x="${b[0]}" y="${200-b[2]}" width="${b[1]}" height="${b[2]}" fill="${bc[i%4]}"/>`;
+      for(let y=200-b[2]+12;y<190;y+=22)for(let x=b[0]+8;x<b[0]+b[1]-12;x+=18)s+=`<rect x="${x}" y="${y}" width="9" height="12" fill="${o.night?'#f4d37a':'#c9c5b6'}" opacity=".85"/>`;
+    });
+  }
+  if(o.church) s+=`<rect x="150" y="80" width="70" height="120" fill="#a79d8a"/><path d="M158 80 Q185 30 212 80Z" fill="#6a6f6a"/><rect x="183" y="20" width="4" height="22" fill="#57544a"/><rect x="171" y="125" width="28" height="75" fill="#4d4a42"/>`;
+  if(o.columns) s+=`<rect x="90" y="85" width="220" height="115" fill="#b5ab97"/><path d="M80 85 L200 40 L320 85Z" fill="#8a8272"/>`+[110,150,190,230,270].map(x=>`<rect x="${x}" y="90" width="12" height="110" fill="#e0d9c8"/>`).join('')+`<rect x="150" y="110" width="100" height="22" fill="#2b3a40"/><text x="200" y="126" text-anchor="middle" font-size="12" fill="#f2eee5" font-family="serif">ЧИТАЛЬНЯ</text>`;
+  if(o.river) s+=`<rect y="110" width="400" height="40" fill="#8a8066"/>`+[20,70,125,200,260,330].map((x,i)=>`<rect x="${x}" y="${60+i%2*14}" width="40" height="${50-i%2*14}" fill="${bc[i%4]}"/>`).join('');
+  if(o.bridge) s+=`<rect x="0" y="140" width="400" height="8" fill="#4d4a42"/>`+[40,120,200,280,360].map(x=>`<path d="M${x-40} 148 Q${x} 110 ${x+40} 148" stroke="#4d4a42" stroke-width="4" fill="none"/>`).join('');
+  if(o.boat) s+=`<path d="M150 205 L260 205 L245 228 L165 228Z" fill="#3a3630"/><rect x="195" y="170" width="30" height="35" fill="#d8d2c2"/><rect x="205" y="145" width="10" height="26" fill="#3a3630"/><path d="M60 235 Q80 230 100 235 M270 245 Q290 240 310 245" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/>`;
+  if(o.tram) s+=`<rect x="138" y="165" width="110" height="38" fill="#9c4a38"/><rect x="138" y="165" width="110" height="7" fill="#6f3225"/>`+[148,174,200,226].map(x=>`<rect x="${x}" y="176" width="16" height="14" fill="#e8e1d0"/>`).join('')+`<circle cx="160" cy="205" r="6" fill="#2b2b2b"/><circle cx="225" cy="205" r="6" fill="#2b2b2b"/><path d="M190 165 L215 140 M0 140 L400 140" stroke="#2b2b2b" stroke-width="1.5"/>`;
+  if(o.sign) s+=`<rect x="285" y="112" width="100" height="20" fill="#e8e1d0" stroke="#3a3630"/><text x="335" y="126" text-anchor="middle" font-size="9" font-family="serif" fill="#2b2b2b">${o.sign}</text>`;
+  if(o.horse) s+=`<rect x="100" y="185" width="46" height="20" fill="#5a4636"/><rect x="138" y="170" width="10" height="22" fill="#5a4636"/><rect x="104" y="203" width="4" height="18" fill="#5a4636"/><rect x="136" y="203" width="4" height="18" fill="#5a4636"/><rect x="60" y="180" width="38" height="22" fill="#8a6f4e"/>`;
+  if(o.sleigh) s+=`<path d="M230 215 L290 215 Q300 215 300 205" stroke="#3a3630" stroke-width="3" fill="none"/><rect x="238" y="195" width="46" height="16" fill="#6a4a36"/><rect x="215" y="188" width="18" height="22" fill="#4d3b2d"/>`;
+  if(o.lamps) s+=[50,150,260,350].map(x=>`<rect x="${x}" y="130" width="3" height="75" fill="#2b2b2b"/><circle cx="${x+1}" cy="128" r="${o.night?9:5}" fill="${o.night?'#f9e199':'#d7d2c2'}" ${o.night?'opacity=".9"':''}/>`).join('');
+  if(o.people) s+=[60,90,300,330,355].map((x,i)=>`<rect x="${x}" y="${208-i%2*4}" width="7" height="22" fill="#3a3630"/><circle cx="${x+3}" cy="${204-i%2*4}" r="4" fill="#3a3630"/>`).join('');
+  if(o.market) s+=[20,110,200,290].map((x,i)=>`<path d="M${x} 150 L${x+80} 150 L${x+70} 128 L${x+10} 128Z" fill="${['#b9573d','#68745b','#c99a3c','#7a6a58'][i]}"/><rect x="${x+6}" y="150" width="3" height="55" fill="#4d3b2d"/><rect x="${x+71}" y="150" width="3" height="55" fill="#4d3b2d"/><rect x="${x+5}" y="185" width="70" height="12" fill="#6a4a36"/>`).join('')+`<rect y="205" width="400" height="75" fill="${gr}"/>`;
+  if(o.snow) for(let i=0;i<46;i++)s+=`<circle cx="${(i*83)%400}" cy="${(i*47)%250}" r="${1+i%3*.7}" fill="#fff" opacity=".85"/>`;
+  if(o.rain) for(let i=0;i<40;i++)s+=`<line x1="${(i*53)%400}" y1="${(i*31)%260}" x2="${(i*53)%400-4}" y2="${(i*31)%260+12}" stroke="#cfd8e2" opacity=".5"/>`;
+  if(o.stain) s+=`<ellipse cx="350" cy="248" rx="38" ry="22" fill="#8a6b3a" opacity=".45"/><path d="M0 0 L40 0 L0 36Z" fill="#7a5b2c" opacity=".35"/>`;
+  return s+`</svg>`;
+}
+const D = [
+ {id:220,t:'Гатчина. Здание общественного собрания',img:'postcards/220_1773544975.jpg',ext:'Чёрно-белая открытка. Улица в Гатчине, каменное двухэтажное здание Общественного собрания, дома, деревья, фонари, на переднем плане мальчик в фуражке с чемоданом. Печатная надпись «г. Гатчино».',v:[1,0,1,0,1,1,0,0]},
+ {id:228,t:'Гатчина, Пешеходная улица',img:'postcards/228_1773545026.jpg',ext:'Чёрно-белая открытка. Пешеходная брусчатая улица в Гатчине, дома, деревья, фонарь на переднем плане, фигурки людей. Печатная надпись «г. Гатчино».',v:[1,0,1,0,1,1,0,0]},
+ {id:276,t:'Собор',img:'postcards/276_1773545349.jpg',ext:'Чёрно-белая открытка. Улица с домами и деревьями, на переднем плане будка и конный экипаж, на заднем плане Павловский собор в Гатчине. Печатная надпись «г. Гатчино».',v:[1,1,1,0,1,1,0,0]},
+ {id:172,t:'Рига. Панорама города',img:'postcards/172_1773544654.jpg',ext:'Цветная открытка. Панорама Риги с реки, белый пароход на воде, шпили церквей, купол собора, городские дома и деревья на набережной.',v:[0,0,1,1,0,1,0,1]},
+ {id:97,t:'Церковь Яна на улице Скарню',img:'postcards/97_1773544160.jpg',ext:'Цветная открытка. Старая Рига, церковь Яна (бывшая церковь Юриса), готический фасад, брусчатая улица, прохожие и автомобили, дома с цветными фасадами.',v:[0,0,1,0,1,1,0,1]},
+ {id:452,t:'Портал XVIII века на улице Пилс',img:'postcards/452_1773546573.jpg',ext:'Цветная открытка. Старая Рига, портал XVIII века на улице Пилс, арочный вход с зелёной дверью, фонарь, окна, тень на мостовой.',v:[0,0,1,0,0,1,0,1]},
+ {id:309,t:'Амбары XVII века на улице Арсенала',img:'postcards/309_1773545573.jpg',ext:'Цветная открытка. Старая Рига, амбары XVII века, кирпичные стены, большие деревянные ворота, две женщины идут по улице, сильное солнечное освещение.',v:[0,0,1,0,1,1,0,1]},
+ {id:40,t:'Рига. Улица Силциема',img:'postcards/40_1773543786.jpg',ext:'Цветная открытка. Современная улица в Риге, многоэтажные панельные дома, зелёный легковой автомобиль на дороге, трава и деревья.',v:[0,0,1,0,0,1,0,1]},
+ {id:238,t:'Рига. Новостройки',img:'postcards/238_1773545090.jpg',ext:'Цветная открытка. Новостройки в районе улицы В. Терешковой в Риге, низкое здание с вывеской, автомобили, люди, многоэтажные дома на фоне.',v:[0,0,1,0,1,1,0,1]},
+ {id:321,t:'Вся власть Советам!',img:'postcards/321_1773545649.jpg',ext:'Плакатная открытка. Красное знамя с надписью «Вся власть Советам!», солнце с лучами, годы 1917 и 1967, силуэт улиц Петрограда и корабль.',v:[0,0,0,0,0,0,0,0]},
+ {id:3,t:'Амбары и башня Реформатской церкви',img:'postcards/3_1773543544.jpg',ext:'Цветная открытка. Старая Рига, амбары и башня Реформатской церкви, узкая улица, черепичные крыши, зелёная башня с шпилем.',v:[0,0,1,0,0,1,0,1]},
+ {id:126,t:'Элиста. Улица Пушкина',img:'postcards/126_1773544352.jpg',ext:'Цветная открытка. Улица Пушкина в Элисте, белое здание с гербом, деревья, автомобиль, люди на тротуаре, летний день.',v:[0,0,1,0,1,1,0,1]}
+];
+const STOP=new Set(['с','и','в','на','у','по','со','к','о','от','для','за','из','а','открытка','открытки','открытку','вид','г','года']);
+const norm=s=>s.toLowerCase().replace(/ё/g,'е');
+const stems=q=>norm(q).split(/[^a-zа-я0-9]+/).filter(w=>w.length>2&&!STOP.has(w)).map(w=>w.slice(0,5));
+function classic(q){const sq=norm(q).split(/[^a-zа-я0-9]+/).filter(w=>w.length>2);if(!sq.length)return[];
+  return D.filter(c=>{const t=norm(c.t);return sq.every(w=>t.includes(w.slice(0,5)))});}
+function semantic(q,opts){const st=stems(q);if(!st.length)return[];
+  let list=D.filter(c=>!(opts&&opts.dedup&&c.dup));
+  return list.map(c=>{const h=norm(c.ext+' '+c.t),m=st.filter(w=>h.includes(w));return {c,sc:m.length/st.length,m}}).filter(x=>x.sc>=.35).sort((a,b)=>b.sc-a.sc);}
+function cardHtml(c,extra){return `<button class="card" data-id="${c.id}">${extra&&extra.sc!=null?`<span class="sc">${Math.round(extra.sc*100)}%</span>`:''}<img src="${c.img}" alt="${c.t}" style="width:100%;height:auto;display:block;aspect-ratio:4/3;object-fit:cover"><div class="t">№ ${String(c.id).padStart(3,'0')} · «${c.t}»</div>${extra&&extra.why?`<div class="why">${extra.why}</div>`:''}</button>`}
+function logQ(q){q=q.trim();if(q&&!state.log.includes(q)){state.log.push(q);updLog()}}
+function updLog(){$('#log').innerHTML=state.log.length?'Запросов: '+state.log.length+'.<br>'+state.log.slice(-4).map(q=>'«'+q+'»').join('<br>'):'Вы ещё не искали. Загляните в демо выше.'}
+
+/* ---------- глава 1 ---------- */
+$('#s2Art').innerHTML=`<img src="${D[0].img}" alt="${D[0].t}" style="width:100%;height:auto;display:block">`;
+$$('#classicChips .chip').forEach(b=>b.onclick=()=>{
+  $$('#classicChips .chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  const q=b.dataset.q,r=classic(q);logQ(q);
+  $('#classicOut').innerHTML=r.length?`<span style="color:var(--olive)">Найдено записей: ${r.length}</span>. Совпадение по словам заголовка, но детали изображения (мальчик, фонари) в краткой записи почти не отражены.`:`<div class="empty">0 результатов по запросу «${q}». В заголовках нет этих слов, хотя на открытке № 220 они есть.</div>`;});
+const hints={'мальчик с чемоданом':'Мальчик с чемоданом — в краткой записи не выделен','фонари':'Фонари — видны на снимке, но не в ключевых словах','здание собрания':'Здание есть в названии, детали фасада — нет'};
+$$('.hot').forEach(h=>h.onclick=()=>{h.classList.add('found');state.found.add(h.dataset.k);
+  $('#foundCount').textContent=state.found.size+' / 3';
+  $('#foundList').innerHTML=[...state.found].map(k=>`<li>✓ ${hints[k]}</li>`).join('');
+  if(state.found.size===3)toast('Три детали найдены — в краткой записи их почти нет. Дальше: почему проблема глубже');});
+
+/* ---------- глава 2 ---------- */
+
+/* ---------- глава 3 ---------- */
+const STEPS=[
+ {h:'Сбор',tag:'01',ai:'Я получаю ссылки на изображения и исходные описания из Госкаталога.',r:{source:'"Госкаталог"',image_url:'"…/220_….jpg"',title:'"Гатчина. Здание общественного собрания"'},vis:'Берём только ссылки и исходные записи. Файлы не копируем.'},
+ {h:'Единая база',tag:'02',ai:'Ещё на этапе выгрузки я отсеиваю дубли через перцептивный хэш, чтобы не учить архив одному и тому же дважды.',r:{phash:'"a91f…c3"',duplicates:'["220_copy"]'},vis:'Перцептивный хэш: визуально похожие снимки схлопываются в одну запись.'},
+ {h:'Распознавание',tag:'03',ai:'Я смотрю на лицевую сторону и читаю надписи.',r:{ocr_text:'"г. Гатчино"',vlm_caption:'"Улица, здание собрания, мальчик с чемоданом, фонари"'},vis:'VLM описывает изображение и распознаёт текст (OCR).'},
+ {h:'Обогащение',tag:'04',ai:'Я расписываю подробнее и расставляю классы: тип, стиль, цвет, состояние, дефекты.',r:{extended:'"Чёрно-белая открытка. Улица в Гатчине…"',type:'"городской вид"',color:'"чёрно-белая"',condition:'"хорошее"',defects:'false'},vis:'Расширенное описание и классификаторы.'},
+ {h:'Векторы',tag:'05',ai:'Я превращаю картинку и текст в векторы. Близкое по смыслу окажется рядом.',r:{image_embedding:'[0.12, -0.44, 0.07, …]',text_embedding:'[0.31, 0.09, -0.22, …]'},vis:'Эмбеддинги изображений и текста для визуального и семантического поиска.'},
+ {h:'Поиск',tag:'06',ai:'Теперь вы можете спрашивать как человек: словами или похожей картинкой.',r:{search:'"мальчик с чемоданом" → № 220'},vis:'Веб-интерфейс: запрос словами или похожее изображение.'}
+];
+let cur=0;
+function drawSteps(){
+  $('#stepper').innerHTML=STEPS.map((s,i)=>`<button class="stp ${i===cur?'on':''} ${i<cur?'done':''}" data-i="${i}"><div class="num">${s.tag}</div><h3>${s.h}</h3></button>`).join('');
+  $$('.stp').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;drawSteps()});
+  const keys={};let out='{\n';
+  STEPS.slice(0,cur+1).forEach((s,i)=>Object.entries(s.r).forEach(([k,v])=>{out+=`  <span class="${i===cur?'new':''}">"${k}": ${v}</span>,\n`}));
+  $('#rec').innerHTML=out.replace(/,\n$/,'\n')+'}';
+  $('#aiVoice').textContent=STEPS[cur].ai;
+  let v=`<p class="lead" style="margin-bottom:14px">${STEPS[cur].vis}</p>`;
+  if(cur===5){const skip=$('#skipDedup').checked;let r=semantic('мальчик чемодан',{dedup:!skip}).slice(0,4);if(skip&&r.length)r=[r[0],r[0]];
+    v+=`<p class="small">Выдача по запросу «мальчик с чемоданом»${skip?' · без дедупликации':''}</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">${r.map(x=>cardHtml(x.c)).join('')}</div>`+(skip?`<p style="color:var(--rust);font-size:13px;margin-top:10px">Одна и та же открытка попала в выдачу дважды — остались дубли. Ошибка раннего этапа портит результат.</p>`:`<p style="font-size:13px;margin-top:10px">Каждая открытка — один раз.</p>`);}
+  else v+=`<div class="pc" style="max-width:340px;transform:rotate(1.2deg)"><div class="art"><img src="${D[0].img}" style="width:100%;height:auto;display:block"></div><div class="cap"><span>Шаг ${cur+1} из 6</span><span>№ 220</span></div></div>`;
+  $('#stepVisual').innerHTML=v;
+}
+$('#skipDedup').onchange=()=>{cur=5;drawSteps()};
+drawSteps();
+
+/* ---------- глава 4 ---------- */
+function compare(q){q=q.trim();if(!q)return;logQ(q);$('#cmpQ').value=q;
+  const c=classic(q),s=semantic(q,{dedup:true}).slice(0,6);
+  $('#cmpL').innerHTML=c.length?`<p class="hint">Найдено по совпадению слов заголовка: ${c.length}</p><div class="grid">${c.slice(0,4).map(x=>cardHtml(x)).join('')}</div><p class="hint" style="margin-top:10px">Это просто все «Вид улицы», без связи с содержанием.</p>`:`<div class="empty">Нет совпадений по словам. В записях каталога таких слов нет.</div>`;
+  $('#cmpR').innerHTML=s.length?`<p style="margin-bottom:6px;color:#e4e9df">Найдено по смыслу: ${s.length}</p><div class="grid">${s.map(x=>cardHtml(x.c,{sc:x.sc,why:'совпало: '+x.m.join(', ')})).join('')}</div>`:`<p>Нет подходящих открыток в демонстрационном наборе. Попробуйте другую формулировку.</p>`;}
+$('#cmpGo').onclick=()=>compare($('#cmpQ').value);
+$('#cmpQ').onkeydown=e=>{if(e.key==='Enter')compare(e.target.value)};
+$$('.cq').forEach(b=>b.onclick=()=>compare(b.dataset.q));
+compare('мальчик с чемоданом');state.log=[];updLog();
+
+/* ---------- демо ---------- */
+function demoText(q){q=q.trim();if(!q)return;logQ(q);$('#dQ').value=q;const s=semantic(q,{dedup:true}).slice(0,6);
+  $('#dOut').innerHTML=s.length?`<p class="small" style="margin-top:20px">Найдено ${s.length} · «${q}»</p><div class="grid">${s.map(x=>cardHtml(x.c,{sc:x.sc,why:'совпало: '+x.m.join(', ')})).join('')}</div>`:`<div class="empty">Ничего не найдено. Попробуйте сформулировать иначе: цвет, сезон, объекты, подпись.</div>`;}
+$('#dGo').onclick=()=>demoText($('#dQ').value);
+$('#dQ').onkeydown=e=>{if(e.key==='Enter')demoText(e.target.value)};
+$$('.dq').forEach(b=>b.onclick=()=>demoText(b.dataset.q));
+$('#sample').innerHTML=D.filter(c=>!c.dup).map(c=>cardHtml(c)).join('');
+const cos=(a,b)=>{let d=0,x=0,y=0;a.forEach((v,i)=>{d+=v*b[i];x+=v*v;y+=b[i]*b[i]});return d/Math.sqrt(x*y||1)};
+$('#sample').onclick=e=>{const b=e.target.closest('.card');if(!b)return;const c=D.find(x=>x.id==b.dataset.id);
+  logQ('похожие на № '+String(c.id).padStart(3,'0'));
+  const r=D.filter(x=>!x.dup&&x.id!==c.id).map(x=>({c:x,sc:cos(c.v,x.v)})).sort((a,b)=>b.sc-a.sc).slice(0,3);
+  $('#dOut').innerHTML=`<p class="small" style="margin-top:20px">Ближайшие по векторам к № ${String(c.id).padStart(3,'0')}</p><div class="grid">${r.map(x=>cardHtml(x.c,{sc:x.sc,why:'сходство изображений'})).join('')}</div>`;};
+$$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.toggle('on',x===t));$('#tabText').style.display=t.dataset.t==='text'?'block':'none';$('#tabImg').style.display=t.dataset.t==='img'?'block':'none';$('#dOut').innerHTML=''});
+
+/* ---------- навигация, прогресс, появление ---------- */
+const secs=$$('section[data-title]');
+$('#dots').innerHTML=secs.map(s=>`<a href="#${s.id}" data-id="${s.id}"><span>${s.dataset.title}</span></a>`).join('');
+const pr=$('#progress');
+function onScroll(){const m=document.documentElement.scrollHeight-innerHeight;pr.style.width=(m>0?scrollY/m*100:0)+'%';
+  let cur=secs[0];secs.forEach(s=>{if(s.getBoundingClientRect().top<innerHeight*.45)cur=s});
+  $$('#dots a').forEach(a=>a.classList.toggle('on',a.dataset.id===cur.id));$('#chap').textContent=cur.dataset.title}
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}}),{threshold:.1});
+$$('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
